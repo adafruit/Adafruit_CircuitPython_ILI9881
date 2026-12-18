@@ -4,15 +4,22 @@
 
 """Color bars on a Raspberry Pi Touch Display 2 (5-inch or 7-inch)."""
 
+import sys
+
 import bitmaptools
 import board
 import displayio
 import framebufferio
 import mipidsi
+import supervisor
 
 import adafruit_ili9881
 
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 bus = mipidsi.Bus(
     minimum_frequency=adafruit_ili9881.RaspberryPiTouchDisplay2.MINIMUM_BUS_FREQUENCY,
@@ -20,6 +27,9 @@ bus = mipidsi.Bus(
 )
 panel = adafruit_ili9881.RaspberryPiTouchDisplay2(bus, board.I2C())
 display = framebufferio.FramebufferDisplay(panel, rotation=90)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 print(f"{panel.size}-inch display, {display.width} x {display.height}")
 
 # colors: white, yellow, cyan, green, magenta, red, blue, black
